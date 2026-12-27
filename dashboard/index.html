@@ -85,22 +85,18 @@
 </div>
 <script>
 const HEAT_LINE = 0.8, START = 100;
-const part = (key, title, description) => dash.calc(key, {
-  inputs: ['live'], title, description,
-  fn: {
-    account: (live) => live.length ? [live[0].account] : [],
-    history: (live) => live.length ? live[0].history : [],
-    watch: (live) => live.length ? live[0].watch : [],
-    positions: (live) => live.length ? live[0].positions : [],
-    trades: (live) => live.length ? live[0].trades : [],
-    runs: (live) => live.length ? live[0].runs : [],
-  }[key]});
-part('account', 'Account totals', 'The account after the latest check');
-part('history', 'Account value over time', 'Every check for 30 days, then one a day');
-part('watch', 'Latest heat', 'The last heat read for each market');
-part('positions', 'Open positions', 'What the simulated account holds');
-part('trades', 'Simulated trades', 'The latest 200 simulated fills');
-part('runs', 'Check log', 'The latest 168 checks');
+dash.calc('account', {inputs: ['live'], title: 'Account totals', description: 'The account after the latest check',
+  fn: (live) => live.length ? [live[0].account] : []});
+dash.calc('history', {inputs: ['live'], title: 'Account value over time', description: 'Every check for 30 days, then one a day',
+  fn: (live) => live.length ? live[0].history : []});
+dash.calc('watch', {inputs: ['live'], title: 'Latest heat', description: 'The last heat read for each market',
+  fn: (live) => live.length ? live[0].watch : []});
+dash.calc('positions', {inputs: ['live'], title: 'Open positions', description: 'What the simulated account holds',
+  fn: (live) => live.length ? live[0].positions : []});
+dash.calc('trades', {inputs: ['live'], title: 'Simulated trades', description: 'The latest 200 simulated fills',
+  fn: (live) => live.length ? live[0].trades : []});
+dash.calc('runs', {inputs: ['live'], title: 'Check log', description: 'The latest 168 checks',
+  fn: (live) => live.length ? live[0].runs : []});
 
 const tz = 'America/Los_Angeles';
 const when = (t) => new Date(t).toLocaleString('en-US', {timeZone: tz, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
