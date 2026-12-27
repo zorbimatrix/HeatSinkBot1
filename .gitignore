@@ -1,0 +1,7 @@
+# Live account and logs, rewritten by every check
+state.json
+trades.csv
+runs.csv
+dashboard.json
+*.tmp
+__pycache__/

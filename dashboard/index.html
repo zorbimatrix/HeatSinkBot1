@@ -1,0 +1,214 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.hs{display:grid;gap:28px;font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.hs *{box-sizing:border-box;min-width:0}
+.hs h1{font:400 clamp(28px,5vw,40px)/1.1 var(--font-anthropic-serif);margin:0 0 8px}
+.hs h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 4px}
+.hs p{margin:0}
+.hs .note{color:var(--color-fg-muted);font-size:var(--cds-font-size-body);max-width:70ch}
+.hs .card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg)}
+.hs .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--cds-gap-md)}
+.hs .stats .label{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.hs .stats .num{font:400 30px/1.2 var(--font-anthropic-serif);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hs .good{color:var(--color-ok)}.hs .bad{color:var(--color-bad)}
+.hs .alert{border-color:var(--color-warn)}
+.hs .plot{position:relative;min-height:240px;margin-top:12px}
+.hs .plot svg{display:block;width:100%;height:240px;overflow:visible}
+.hs .plot text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption);font-family:var(--font-anthropic-sans)}
+.hs .tip{position:absolute;top:0;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:6px 10px;font-size:var(--cds-font-size-caption);white-space:nowrap}
+.hs .heat{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:6px 32px;margin-top:14px}
+.hs .hrow{display:grid;grid-template-columns:58px 1fr 92px;gap:10px;align-items:center;font-size:var(--cds-font-size-body);min-height:26px}
+.hs .track{position:relative;height:10px;background:var(--cds-chart-grid);border-radius:0 4px 4px 0}
+.hs .fill{height:100%;border-radius:0 4px 4px 0;background:var(--cds-chart-muted)}
+.hs .line{position:absolute;left:80%;top:-4px;bottom:-4px;width:2px;background:var(--color-fg)}
+.hs .val{text-align:right;font-variant-numeric:tabular-nums}
+.hs .val.none{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.hs .scroll{overflow:auto;margin-top:10px}.hs .tall{max-height:420px}
+.hs table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-body);font-variant-numeric:tabular-nums}
+.hs th,.hs td{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.hs th{color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium);font-size:var(--cds-font-size-caption)}
+.hs .r{text-align:right}.hs td.wrap{white-space:normal;min-width:160px}
+</style>
+<div class="hs" lang="en">
+  <header>
+    <h1>HeatSink Bot</h1>
+    <p class="note">The simulated account is worth <b data-draw="lead-equity" data-source="account" data-field="equity" data-row="0">—</b>, <span data-draw="lead-change">—</span>. Paper trading only, with no real money. Last check: <span data-draw="last-check" data-source="account" data-field="last_check" data-row="0">—</span>.</p>
+  </header>
+
+  <div class="card alert" id="late" hidden><h2>The hourly check is late</h2><p class="note">The last check is more than two hours old, so these numbers may be out of date.</p></div>
+  <div class="card alert" id="paused" hidden><h2>New buys are paused for today</h2><p class="note">The account lost $20 or more today. Buying can resume after midnight Pacific.</p></div>
+
+  <section class="stats" id="numbers">
+    <div class="card" id="value-card" data-embeddable><div class="label">Account value</div><div class="num" data-draw="equity" data-source="account" data-field="equity" data-row="0">—</div></div>
+    <div class="card"><div class="label">Since the $100 start</div><div class="num" data-draw="since" data-source="account" data-field="since_start" data-row="0">—</div></div>
+    <div class="card"><div class="label">Today (Pacific)</div><div class="num" data-draw="today" data-source="account" data-field="today" data-row="0">—</div></div>
+    <div class="card"><div class="label">Cash left</div><div class="num" data-draw="cash" data-source="account" data-field="cash" data-row="0">—</div></div>
+    <div class="card"><div class="label">Locked in by sales</div><div class="num" data-draw="realized" data-source="account" data-field="realized" data-row="0">—</div></div>
+  </section>
+
+  <section class="card" id="value-chart" data-embeddable>
+    <h2>Account value at each check</h2>
+    <p class="note">After simulated trading costs. The dashed line is the $100 start.</p>
+    <div class="plot" data-draw="chart" data-source="history"></div>
+  </section>
+
+  <section class="card" id="heat" data-embeddable>
+    <h2>How hot each market is</h2>
+    <p class="note">Heat is where the price sits in its 24-hour range for crypto, or the day's range for stocks: 0 is the low and 1 is the high. The bot can only buy past the line at 0.80.</p>
+    <div class="heat" data-draw="heat" data-source="watch"></div>
+  </section>
+
+  <section class="card" id="positions" data-embeddable>
+    <h2>Open positions</h2>
+    <p class="note" id="no-positions" hidden>Nothing held right now.</p>
+    <div class="scroll" id="positions-table"><table data-source="positions" data-row-key="symbol">
+      <thead><tr><th data-field="symbol">Market</th><th class="r" data-field="value">Worth</th><th class="r" data-field="cost">Paid</th><th class="r" data-field="gain_pct">Gain after costs</th><th class="r" data-field="slices">Slices of 3</th><th data-field="trimmed">Trimmed</th></tr></thead>
+      <tbody data-draw="positions"></tbody></table></div>
+  </section>
+
+  <section class="card" id="trades" data-embeddable>
+    <h2>Simulated trades</h2>
+    <p class="note" id="no-trades" hidden>No trades yet. The first one will show here.</p>
+    <div class="scroll tall" id="trades-table"><table data-source="trades" data-row-key="n">
+      <thead><tr><th data-field="n">No.</th><th data-field="time">Time (Pacific)</th><th data-field="action">Action</th><th data-field="symbol">Market</th><th class="r" data-field="dollars">Amount</th><th class="r" data-field="fill_price">Price</th><th class="r" data-field="realized_pnl">Profit or loss</th><th data-field="reason">Why</th></tr></thead>
+      <tbody data-draw="trades"></tbody></table></div>
+  </section>
+
+  <section class="card" id="log" data-embeddable>
+    <h2>Log of the last week's checks</h2>
+    <p class="note">One row an hour, newest first. Stocks are only priced while the market is open, so 10 prices is normal the rest of the time.</p>
+    <div class="scroll tall"><table data-source="runs" data-row-key="n">
+      <thead><tr><th data-field="n">Check</th><th data-field="time">Time (Pacific)</th><th class="r" data-field="equity">Account</th><th class="r" data-field="quotes">Prices read</th><th class="r" data-field="trades">Trades</th><th data-field="errors">Problems</th></tr></thead>
+      <tbody data-draw="runs"></tbody></table></div>
+  </section>
+</div>
+<script>
+const HEAT_LINE = 0.8, START = 100;
+const part = (key, title, description) => dash.calc(key, {
+  inputs: ['live'], title, description,
+  fn: {
+    account: (live) => live.length ? [live[0].account] : [],
+    history: (live) => live.length ? live[0].history : [],
+    watch: (live) => live.length ? live[0].watch : [],
+    positions: (live) => live.length ? live[0].positions : [],
+    trades: (live) => live.length ? live[0].trades : [],
+    runs: (live) => live.length ? live[0].runs : [],
+  }[key]});
+part('account', 'Account totals', 'The account after the latest check');
+part('history', 'Account value over time', 'Every check for 30 days, then one a day');
+part('watch', 'Latest heat', 'The last heat read for each market');
+part('positions', 'Open positions', 'What the simulated account holds');
+part('trades', 'Simulated trades', 'The latest 200 simulated fills');
+part('runs', 'Check log', 'The latest 168 checks');
+
+const tz = 'America/Los_Angeles';
+const when = (t) => new Date(t).toLocaleString('en-US', {timeZone: tz, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+const usd = (v) => (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(2);
+const signed = (v) => (v > 0 ? '+' : '') + usd(v);
+const tone = (v) => v > 0 ? 'good' : v < 0 ? 'bad' : '';
+const price = (v) => '$' + (v >= 100 ? v.toFixed(2) : v.toPrecision(5));
+const acct = () => { const a = dash.data('account'); return a.status === 'ok' && a.data && a.data[0] || null; };
+const show = (name, fn, colored) => dash.draw(name, (el) => {
+  const a = acct();
+  el.textContent = a ? fn(a) : '—';
+  if (colored) { el.classList.remove('good', 'bad'); if (a && tone(a[colored])) el.classList.add(tone(a[colored])); }
+});
+show('lead-equity', (a) => usd(a.equity));
+show('lead-change', (a) => a.since_start === 0 ? 'level with its $100 start' : `${a.since_start > 0 ? 'up' : 'down'} ${usd(Math.abs(a.since_start))} since it started`);
+show('last-check', (a) => when(a.last_check) + ' Pacific');
+show('equity', (a) => usd(a.equity));
+show('since', (a) => signed(a.since_start), 'since_start');
+show('today', (a) => signed(a.today), 'today');
+show('cash', (a) => usd(a.cash));
+show('realized', (a) => signed(a.realized), 'realized');
+
+const hide = (sel, on) => document.querySelectorAll(sel).forEach((e) => { e.hidden = on; });
+const flags = () => {
+  const a = acct(), pos = dash.data('positions'), tr = dash.data('trades');
+  hide('#late', !(a && Date.now() - new Date(a.last_check) > 2 * 3600e3));
+  hide('#paused', !(a && a.buys_paused));
+  const noPos = pos.status === 'ok' && !pos.data.length, noTr = tr.status === 'ok' && !tr.data.length;
+  hide('#no-positions', !noPos); hide('#positions-table', noPos);
+  hide('#no-trades', !noTr); hide('#trades-table', noTr);
+};
+dash.onData(flags);
+setInterval(flags, 60000);
+
+const table = (name, cells) => dash.draw(name, (body) => {
+  const g = dash.data(name);
+  const rows = g.status === 'ok' ? g.data : [];
+  body.replaceChildren(...rows.map((row) => {
+    const tr = document.createElement('tr');
+    tr.dataset.key = String(row.n ?? row.symbol);
+    for (const [text, cls] of cells(row)) {
+      const td = document.createElement('td');
+      td.textContent = text; if (cls) td.className = cls;
+      tr.append(td);
+    }
+    return tr;
+  }));
+});
+table('positions', (p) => [[p.symbol], [usd(p.value), 'r'], [usd(p.cost), 'r'], [(p.gain_pct > 0 ? '+' : '') + p.gain_pct.toFixed(2) + '%', 'r ' + tone(p.gain_pct)], [p.slices, 'r'], [p.trimmed]]);
+table('trades', (t) => [[t.n], [when(t.time)], [t.action], [t.symbol], [usd(t.dollars), 'r'], [price(t.fill_price), 'r'], [t.realized_pnl == null ? '' : signed(t.realized_pnl), 'r ' + tone(t.realized_pnl ?? 0)], [t.reason, 'wrap']]);
+table('runs', (r) => [[r.n], [when(r.time)], [usd(r.equity), 'r'], [r.quotes, 'r'], [r.trades, 'r'], [r.errors, 'wrap']]);
+
+dash.draw('heat', (el) => {
+  const g = dash.data('watch');
+  if (g.status !== 'ok') { el.textContent = '—'; return; }
+  const rows = [...g.data].sort((a, b) => (b.heat ?? -1) - (a.heat ?? -1));
+  el.replaceChildren(...rows.map((d) => {
+    const row = document.createElement('div'); row.className = 'hrow';
+    const name = document.createElement('span'); name.textContent = d.symbol;
+    const track = document.createElement('div'); track.className = 'track';
+    const fill = document.createElement('div'); fill.className = 'fill';
+    fill.style.width = (d.heat ?? 0) * 100 + '%';
+    if (d.heat > HEAT_LINE) fill.style.background = dash.colors[0];
+    const line = document.createElement('div'); line.className = 'line';
+    track.append(fill, line);
+    const val = document.createElement('span'); val.className = 'val' + (d.heat == null ? ' none' : '');
+    val.textContent = d.heat == null ? 'not read yet' : d.heat.toFixed(2);
+    if (d.heat != null) { val.dataset.source = 'watch'; val.dataset.field = 'heat'; val.dataset.where = 'symbol=' + encodeURIComponent(d.symbol); }
+    row.append(name, track, val);
+    return row;
+  }));
+});
+
+dash.draw('chart', (el) => {
+  const g = dash.data('history');
+  el.replaceChildren();
+  if (g.status !== 'ok' || !g.data.length) { el.textContent = '—'; return; }
+  const rows = g.data.map((d) => ({t: new Date(d.time), v: d.equity}));
+  const w = el.clientWidth, h = 240, m = {t: 12, r: 12, b: 28, l: 56};
+  let [t0, t1] = d3.extent(rows, (d) => d.t);
+  if (t1 - t0 < 6 * 3600e3) t1 = new Date(+t0 + 6 * 3600e3);
+  const lo = Math.min(START, d3.min(rows, (d) => d.v)), hi = Math.max(START, d3.max(rows, (d) => d.v));
+  const pad = Math.max(1, (hi - lo) * 0.15);
+  const x = d3.scaleTime([t0, t1], [m.l, w - m.r]), y = d3.scaleLinear([lo - pad, hi + pad], [h - m.b, m.t]);
+  const last = rows[rows.length - 1];
+  const svg = d3.select(el).append('svg').attr('role', 'img').attr('viewBox', `0 0 ${w} ${h}`)
+    .attr('aria-label', `Account value over time, now ${usd(last.v)}`);
+  const long = t1 - t0 > 2 * 86400e3;
+  const tick = (t) => t.toLocaleString('en-US', long ? {timeZone: tz, month: 'short', day: 'numeric'} : {timeZone: tz, hour: 'numeric', minute: '2-digit'});
+  for (const v of y.ticks(4)) {
+    svg.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(v)).attr('y2', y(v)).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('text').attr('x', m.l - 8).attr('y', y(v)).attr('dy', '.32em').attr('text-anchor', 'end').text('$' + (y.ticks(4)[1] - y.ticks(4)[0] < 1 ? v.toFixed(2) : v));
+  }
+  const n = w < 480 ? 3 : 5;
+  d3.range(n).forEach((i) => {
+    const t = new Date(+t0 + (t1 - t0) * i / (n - 1));
+    svg.append('text').attr('x', x(t)).attr('y', h - 8).attr('text-anchor', i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle').text(tick(t));
+  });
+  svg.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(START)).attr('y2', y(START)).style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '4 4');
+  svg.append('path').attr('d', d3.line((d) => x(d.t), (d) => y(d.v))(rows)).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2);
+  svg.append('circle').attr('cx', x(last.t)).attr('cy', y(last.v)).attr('r', 4).style('fill', dash.colors[0]);
+  const dot = svg.append('circle').attr('r', 5).style('fill', dash.colors[0]).style('stroke', 'var(--color-panel)').style('stroke-width', 2).style('display', 'none');
+  const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+  svg.on('pointermove pointerdown', (e) => {
+    const at = x.invert(d3.pointer(e)[0]), d = d3.least(rows, (r) => Math.abs(r.t - at));
+    dot.style('display', null).attr('cx', x(d.t)).attr('cy', y(d.v));
+    tip.style('display', null).text(`${usd(d.v)} · ${when(d.t)}`);
+    tip.style('left', Math.max(0, Math.min(w - tip.node().offsetWidth, x(d.t) - tip.node().offsetWidth / 2)) + 'px');
+  }).on('pointerleave', () => { dot.style('display', 'none'); tip.style('display', 'none'); });
+});
+</script>
